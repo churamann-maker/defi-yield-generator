@@ -1,0 +1,182 @@
+# DeFi Yield Optimizer Configuration
+# ==================================
+# This application calculates real DeFi yields after gas costs
+# to help small portfolio holders ($2000) find viable opportunities.
+
+spring:
+  application:
+    name: defi-yield-optimizer
+
+  # H2 Database Configuration (Development)
+  # Switch to PostgreSQL for production by changing the profile
+  datasource:
+    url: jdbc:h2:mem:yieldoptimizer;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop  # Use 'update' or 'validate' in production
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.H2Dialect
+
+  # Jackson JSON configuration
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    default-property-inclusion: non_null
+
+# Blockchain Configuration
+# ========================
+# Each chain has different gas costs and characteristics.
+# We start with Arbitrum because of its low gas fees, making it
+# viable for small portfolios.
+blockchain:
+  arbitrum:
+    rpc-url: https://arb1.arbitrum.io/rpc
+    chain-id: 42161
+    # Arbitrum gas prices are typically 0.01-0.1 gwei
+    # Much lower than Ethereum mainnet (30-100 gwei)
+    gas-price-gwei: 0.1
+    # ETH price used for gas cost calculations
+    # This should be fetched dynamically in production
+    eth-price-usd: 3000.00
+    # Gas units for common operations on Arbitrum
+    # These are approximate values; actual costs vary
+    gas-units:
+      approve: 50000
+      deposit: 150000
+      withdraw: 150000
+
+  # Future chains to add (not implemented in MVP)
+  ethereum:
+    rpc-url: https://eth.llamarpc.com
+    chain-id: 1
+    gas-price-gwei: 30.0
+    eth-price-usd: 3000.00
+
+  optimism:
+    rpc-url: https://mainnet.optimism.io
+    chain-id: 10
+    gas-price-gwei: 0.001
+    eth-price-usd: 3000.00
+
+# The Graph Subgraph URLs
+# =======================
+# The Graph is a decentralized protocol for indexing and querying blockchain data.
+# Subgraphs are open APIs that extract, process, and store data from blockchains.
+# We use Aave's official subgraph to get lending pool data.
+subgraph:
+  # Aave V3 on Arbitrum - Official subgraph
+  # Note: The Graph's hosted service is being deprecated. In production,
+  # you should use The Graph Network (decentralized) or Aave's own API.
+  aave-arbitrum: https://api.thegraph.com/subgraphs/name/aave/protocol-v3-arbitrum
+
+# Scheduler Configuration
+# =======================
+# Periodic data collection settings
+scheduler:
+  # How often to collect yield data (in milliseconds)
+  # 3600000 = 1 hour - balances API rate limits with data freshness
+  data-collection-rate: 3600000
+  # Initial delay before first collection (let app start up)
+  initial-delay: 10000
+  # Data is considered stale if older than this (in hours)
+  stale-data-threshold-hours: 2
+
+# Optimization Settings
+# ====================
+# Default values for yield optimization calculations
+optimization:
+  # Default portfolio size for calculations
+  default-amount: 2000.00
+  # Default time horizon in days
+  default-time-horizon: 30
+  # Maximum number of opportunities to return
+  max-results: 10
+  # Minimum APY to consider (filter out dust)
+  min-apy-threshold: 0.1
+
+# Risk Tolerance Settings
+# ======================
+# Define which tokens are allowed for each risk level
+risk:
+  low:
+    # Stablecoins only - lowest risk, but also generally lower yields
+    allowed-tokens:
+      - USDC
+      - DAI
+      - USDT
+    # Only established, audited protocols
+    allowed-protocols:
+      - AAVE
+      - COMPOUND
+  medium:
+    # Add major cryptocurrencies
+    allowed-tokens:
+      - USDC
+      - DAI
+      - USDT
+      - ETH
+      - WETH
+      - WBTC
+    allowed-protocols:
+      - AAVE
+      - COMPOUND
+      - UNISWAP
+  high:
+    # All tokens allowed
+    allowed-tokens: []  # Empty means all allowed
+    allowed-protocols: []  # Empty means all allowed
+
+# Logging Configuration
+logging:
+  level:
+    root: INFO
+    com.portfolio.yieldoptimizer: DEBUG
+    org.springframework.web: INFO
+    org.hibernate.SQL: WARN
+
+# Server Configuration
+server:
+  port: 8080
+  servlet:
+    context-path: /
+
+---
+# Production Profile
+spring:
+  config:
+    activate:
+      on-profile: production
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/yieldoptimizer
+    driver-class-name: org.postgresql.Driver
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+
+  h2:
+    console:
+      enabled: false
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+logging:
+  level:
+    root: WARN
+    com.portfolio.yieldoptimizer: INFO

@@ -1,0 +1,48 @@
+# Test Configuration
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+
+  main:
+    allow-bean-definition-overriding: true
+
+# Blockchain configuration for tests
+blockchain:
+  arbitrum:
+    rpc-url: https://arb1.arbitrum.io/rpc
+    chain-id: 42161
+    gas-price-gwei: 0.1
+    eth-price-usd: 3000.00
+  ethereum:
+    rpc-url: https://eth.llamarpc.com
+    chain-id: 1
+    gas-price-gwei: 30.0
+    eth-price-usd: 3000.00
+  optimism:
+    rpc-url: https://mainnet.optimism.io
+    chain-id: 10
+    gas-price-gwei: 0.001
+    eth-price-usd: 3000.00
+
+# Subgraph URLs (not used in tests)
+subgraph:
+  aave-arbitrum: https://api.thegraph.com/subgraphs/name/aave/protocol-v3-arbitrum
+
+# Scheduler configuration - disable for tests
+scheduler:
+  data-collection-rate: 3600000
+  initial-delay: 999999999
+  stale-data-threshold-hours: 2
+
+logging:
+  level:
+    root: WARN
+    com.portfolio.yieldoptimizer: DEBUG
